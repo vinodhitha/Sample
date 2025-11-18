@@ -22,18 +22,14 @@ jobs:
       uses: actions/setup-node@v4
       with:
         node-version: ${{ matrix.node-version }}
-        cache: 'npm'
-        cache-dependency-path: |
-          ingest-service/package-lock.json
-          api/package-lock.json
     
     - name: Install dependencies - Ingest Service
       working-directory: ./ingest-service
-      run: npm ci
+      run: npm install
     
     - name: Install dependencies - API
       working-directory: ./api
-      run: npm ci
+      run: npm install
     
     - name: Run tests - Ingest Service
       working-directory: ./ingest-service
