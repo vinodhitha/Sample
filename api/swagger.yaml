@@ -1,0 +1,142 @@
+openapi: 3.0.3
+info:
+  title: Vehicle Telemetry API
+  description: Query API for vehicle telemetry and fleet status
+  version: 1.0.0
+servers:
+  - url: http://localhost:3001
+    description: Local development
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  service:
+                    type: string
+                  timestamp:
+                    type: integer
+  /api/vehicles:
+    get:
+      summary: List all vehicles with latest status
+      responses:
+        '200':
+          description: List of vehicles
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                  vehicles:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/VehicleStatus'
+  /api/vehicles/{id}/latest:
+    get:
+      summary: Get latest telemetry for specific vehicle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Latest telemetry record
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetryRecord'
+        '404':
+          description: Vehicle not found
+  /api/vehicles/{id}/trace:
+    get:
+      summary: Get historical trace for vehicle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: from
+          in: query
+          schema:
+            type: integer
+          description: Start timestamp (epoch ms)
+        - name: to
+          in: query
+          schema:
+            type: integer
+          description: End timestamp (epoch ms)
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 1000
+          description: Maximum number of records
+      responses:
+        '200':
+          description: Historical trace
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  vehicleId:
+                    type: string
+                  count:
+                    type: integer
+                  trace:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TelemetryRecord'
+components:
+  schemas:
+    VehicleStatus:
+      type: object
+      properties:
+        vehicleId:
+          type: string
+        lat:
+          type: number
+        lon:
+          type: number
+        speedKph:
+          type: number
+        batteryPct:
+          type: integer
+        lastSeen:
+          type: integer
+        source:
+          type: string
+    TelemetryRecord:
+      type: object
+      properties:
+        vehicleId:
+          type: string
+        timestamp:
+          type: integer
+        lat:
+          type: number
+        lon:
+          type: number
+        speedKph:
+          type: number
+        batteryPct:
+          type: integer
+        seq:
+          type: integer
+        source:
+          type: string
+        recvTs:
+          type: integer

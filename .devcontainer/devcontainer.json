@@ -1,0 +1,27 @@
+{
+  "forwardPorts": [3000, 3001, 8080],
+  "portsAttributes": {
+    "3000": {
+      "label": "Ingest API",
+      "onAutoForward": "notify"
+    },
+    "3001": {
+      "label": "Query API", 
+      "onAutoForward": "notify"
+    },
+    "8080": {
+      "label": "Dashboard",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "cd ingest-service && npm install && cd ../api && npm install && cd ../dashboard && npm install",
+  "postStartCommand": "echo '✓ Ready! Run: npm run start' && echo 'Or open 3 terminals and run services individually'",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode"
+      ]
+    }
+  }
+}

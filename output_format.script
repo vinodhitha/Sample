@@ -1,0 +1,219 @@
+
+
+$testobject {
+    $description """
+        The function `sHslMcuServI_EcmInitCheck_e` performs initialization checks for the ECM (Error Control Module).
+        It evaluates pseudo errors, checks ECM error sources, and clears errors if necessary.
+    """
+    $comment """
+        Unit test cases for the function to cover positive, negative, edge, and boundary scenarios.
+    """
+
+    $testcase 1 {
+        $name "Positive Test Case - No Errors"
+        $uuid "a1b2c3d4-e5f6-7890-abcd-1234567890ef"
+        $specification """
+            + Input
+              - y_Pseudoerrorinfo_du32: 0
+              - y_InitStatus_du32: 0
+            + Output
+              - Return Value: Hsl_Ok
+        """
+
+        $teststep 1.1 {
+            $name "Check no errors"
+            $uuid "12345678-90ab-cdef-1234-567890abcdef"
+            $comment """
+                TEST PROCEDURE SPECIFICATION:
+                INPUT:
+                Pass y_Pseudoerrorinfo_du32 as 0 and y_InitStatus_du32 as 0.
+                
+                OUTPUT:
+                return value is Hsl_Ok
+            """
+            $inputs {
+                y_Pseudoerrorinfo_du32 = 0
+                y_InitStatus_du32 = 0
+            }
+            $outputs {
+                return Hsl_Ok
+            }
+            $calltrace {
+                *** No Call Expected ***
+            }
+        }
+    }
+
+    $testcase 2 {
+        $name "Negative Test Case - Pseudo Error Triggered"
+        $uuid "b2c3d4e5-f678-90ab-cdef-1234567890ef"
+        $specification """
+            + Input
+              - y_Pseudoerrorinfo_du32: 1
+            + Output
+              - Return Value: Hsl_NotOk
+        """
+
+        $teststep 2.1 {
+            $name "Check pseudo error triggered"
+            $uuid "23456789-0abc-def1-2345-67890abcdef1"
+            $comment """
+                TEST PROCEDURE SPECIFICATION:
+                INPUT:
+                Pass y_Pseudoerrorinfo_du32 as 1.
+                
+                OUTPUT:
+                return value is Hsl_NotOk
+            """
+            $inputs {
+                y_Pseudoerrorinfo_du32 = 1
+            }
+            $outputs {
+                return Hsl_NotOk
+            }
+            $calltrace {
+                *** No Call Expected ***
+            }
+        }
+    }
+
+    $testcase 3 {
+        $name "Edge Test Case - Lower Boundary Error Source"
+        $uuid "c3d4e5f6-7890-abcd-ef12-34567890abcd"
+        $specification """
+            + Input
+              - y_Pseudoerrorinfo_du32: 0
+              - y_InitStatus_du32: 16
+            + Output
+              - Return Value: Hsl_NotOk
+        """
+
+        $teststep 3.1 {
+            $name "Check lower boundary error source"
+            $uuid "34567890-abcd-ef12-3456-7890abcdef12"
+            $comment """
+                TEST PROCEDURE SPECIFICATION:
+                INPUT:
+                Pass y_Pseudoerrorinfo_du32 as 0 and y_InitStatus_du32 as 16.
+                
+                OUTPUT:
+                return value is Hsl_NotOk
+            """
+            $inputs {
+                y_Pseudoerrorinfo_du32 = 0
+                y_InitStatus_du32 = 16
+            }
+            $outputs {
+                return Hsl_NotOk
+            }
+            $calltrace {
+                *** No Call Expected ***
+            }
+        }
+    }
+
+    $testcase 4 {
+        $name "Boundary Test Case - Upper Boundary Error Source"
+        $uuid "d4e5f678-90ab-cdef-1234-567890abcdef"
+        $specification """
+            + Input
+              - y_Pseudoerrorinfo_du32: 0
+              - y_InitStatus_du32: 21
+            + Output
+              - Return Value: Hsl_NotOk
+        """
+
+        $teststep 4.1 {
+            $name "Check upper boundary error source"
+            $uuid "4567890a-bcde-f123-4567-890abcdef123"
+            $comment """
+                TEST PROCEDURE SPECIFICATION:
+                INPUT:
+                Pass y_Pseudoerrorinfo_du32 as 0 and y_InitStatus_du32 as 21.
+                
+                OUTPUT:
+                return value is Hsl_NotOk
+            """
+            $inputs {
+                y_Pseudoerrorinfo_du32 = 0
+                y_InitStatus_du32 = 21
+            }
+            $outputs {
+                return Hsl_NotOk
+            }
+            $calltrace {
+                *** No Call Expected ***
+            }
+        }
+    }
+
+    $testcase 5 {
+        $name "Boundary Test Case - Below Lower Boundary"
+        $uuid "e5f67890-abcd-ef12-3456-7890abcdef12"
+        $specification """
+            + Input
+              - y_Pseudoerrorinfo_du32: 0
+              - y_InitStatus_du32: 15
+            + Output
+              - Return Value: Hsl_Ok
+        """
+
+        $teststep 5.1 {
+            $name "Check below lower boundary"
+            $uuid "567890ab-cdef-1234-5678-90abcdef1234"
+            $comment """
+                TEST PROCEDURE SPECIFICATION:
+                INPUT:
+                Pass y_Pseudoerrorinfo_du32 as 0 and y_InitStatus_du32 as 15.
+                
+                OUTPUT:
+                return value is Hsl_Ok
+            """
+            $inputs {
+                y_Pseudoerrorinfo_du32 = 0
+                y_InitStatus_du32 = 15
+            }
+            $outputs {
+                return Hsl_Ok
+            }
+            $calltrace {
+                *** No Call Expected ***
+            }
+        }
+    }
+
+    $testcase 6 {
+        $name "Boundary Test Case - Above Upper Boundary"
+        $uuid "f67890ab-cdef-1234-5678-90abcdef1234"
+        $specification """
+            + Input
+              - y_Pseudoerrorinfo_du32: 0
+              - y_InitStatus_du32: 22
+            + Output
+              - Return Value: Hsl_Ok
+        """
+
+        $teststep 6.1 {
+            $name "Check above upper boundary"
+            $uuid "67890abc-def1-2345-6789-0abcdef12345"
+            $comment """
+                TEST PROCEDURE SPECIFICATION:
+                INPUT:
+                Pass y_Pseudoerrorinfo_du32 as 0 and y_InitStatus_du32 as 22.
+                
+                OUTPUT:
+                return value is Hsl_Ok
+            """
+            $inputs {
+                y_Pseudoerrorinfo_du32 = 0
+                y_InitStatus_du32 = 22
+            }
+            $outputs {
+                return Hsl_Ok
+            }
+            $calltrace {
+                *** No Call Expected ***
+            }
+        }
+    }
+}

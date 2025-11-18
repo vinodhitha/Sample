@@ -1,0 +1,19 @@
+{
+  "name": "vehicle-telemetry",
+  "version": "1.0.0",
+  "description": "Vehicle telemetry visualization system for fleet operators",
+  "scripts": {
+    "start": "echo 'Starting all services...' && npm run start:ingest & npm run start:api & npm run start:dashboard",
+    "start:ingest": "cd ingest-service && npm install && npm start",
+    "start:api": "cd api && npm install && npm start",
+    "start:dashboard": "cd dashboard && npm install && npm start",
+    "install-all": "cd ingest-service && npm install && cd ../api && npm install && cd ../dashboard && npm install"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YOUR-USERNAME/vehicle-telemetry.git"
+  },
+  "keywords": ["telemetry", "fleet", "automotive", "visualization"],
+  "author": "",
+  "license": "MIT"
+}

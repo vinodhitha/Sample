@@ -1,0 +1,20 @@
+{
+  "name": "ingest-service",
+  "version": "1.0.0",
+  "description": "Vehicle telemetry ingestion service",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js"
+  },
+  "keywords": ["telemetry", "ingest"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "fastify": "^4.25.2",
+    "ajv": "^8.12.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  }
+}

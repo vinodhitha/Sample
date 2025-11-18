@@ -1,0 +1,39 @@
+# open in codespaces with pre-configured environment
+version: '2'
+tasks:
+  - name: Install Dependencies
+    init: |
+      cd ingest-service && npm install
+      cd ../api && npm install
+      cd ../dashboard && npm install
+      echo "✓ All dependencies installed!"
+  
+  - name: Start Ingest Service
+    command: cd ingest-service && npm start
+    
+  - name: Start API Service
+    command: cd api && npm start
+    
+  - name: Start Dashboard
+    command: cd dashboard && npm start
+
+ports:
+  - port: 3000
+    onOpen: notify
+    name: Ingest API
+    description: Telemetry ingestion service
+    
+  - port: 3001
+    onOpen: notify
+    name: Query API
+    description: Vehicle query API
+    
+  - port: 8080
+    onOpen: open-browser
+    name: Dashboard
+    description: Fleet visualization dashboard
+
+vscode:
+  extensions:
+    - dbaeumer.vscode-eslint
+    - esbenp.prettier-vscode

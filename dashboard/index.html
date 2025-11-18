@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fleet Telemetry Dashboard</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            height: calc(100vh - 64px);
+            gap: 0;
+        }
+
+        .sidebar {
+            background: white;
+            border-right: 1px solid #ddd;
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            padding: 1rem;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sidebar-header h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .badge {
+            background: #3498db;
+            color: white;
+            padding: 0.25rem 0.6rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .vehicle-list {
+            list-style: none;
+        }
+
+        .vehicle-item {
+            padding: 1rem;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .vehicle-item:hover {
+            background: #f8f9fa;
+        }
+
+        .vehicle-item.selected {
+            background: #e3f2fd;
+            border-left: 3px solid #2196f3;
+        }
+
+        .vehicle-id {
+            font-weight: 600;
+            font-size: 0.95rem;
+            margin-bottom: 0.4rem;
+        }
+
+        .vehicle-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .stat-icon {
+            font-size: 1rem;
+        }
+
+        .battery-low {
+            color: #e74c3c;
+            font-weight: 600;
+        }
+
+        .map-container {
+            position: relative;
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+
+        .map-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+            background: white;
+            padding: 0.5rem;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .refresh-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .refresh-btn:hover {
+            background: #2980b9;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 1rem;
+            margin: 1rem;
+            border-radius: 4px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 2rem;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🚗 Fleet Telemetry Dashboard</h1>
+    </div>
+
+    <div class="container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2>Vehicles</h2>
+                <span class="badge" id="vehicle-count">0</span>
+            </div>
+            <div id="vehicle-list-container">
+                <div class="loading">Loading vehicles...</div>
+            </div>
+        </div>
+
+        <div class="map-container">
+            <div class="map-controls">
+                <button class="refresh-btn" onclick="loadVehicles()">🔄 Refresh</button>
+            </div>
+            <div id="map"></div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const API_BASE = 'http://localhost:3001';
+        let map;
+        let markers = {};
+        let selectedVehicleId = null;
+
+        // Initialize map
+        function initMap() {
+            map = L.map('map').setView([37.7749, -122.4194], 12);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(map);
+        }
+
+        // Format timestamp
+        function formatTime(timestamp) {
+            const date = new Date(timestamp);
+            const now = Date.now();
+            const diff = now - timestamp;
+            
+            if (diff < 60000) return 'Just now';
+            if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+            if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+            return date.toLocaleDateString();
+        }
+
+        // Create marker icon based on battery level
+        function getMarkerIcon(batteryPct) {
+            const color = batteryPct < 20 ? 'red' : batteryPct < 50 ? 'orange' : 'green';
+            return L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="background: ${color}; width: 24px; height: 24px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);"></div>`,
+                iconSize: [24, 24],
+                iconAnchor: [12, 12]
+            });
+        }
+
+        // Render vehicle list
+        function renderVehicleList(vehicles) {
+            const container = document.getElementById('vehicle-list-container');
+            const countBadge = document.getElementById('vehicle-count');
+            
+            countBadge.textContent = vehicles.length;
+
+            if (vehicles.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <div>No vehicles found</div>
+                        <div style="font-size: 0.85rem; margin-top: 0.5rem;">Send telemetry to see vehicles here</div>
+                    </div>
+                `;
+                return;
+            }
+
+            const listHtml = vehicles.map(v => `
+                <div class="vehicle-item ${selectedVehicleId === v.vehicleId ? 'selected' : ''}" 
+                     onclick="selectVehicle('${v.vehicleId}')">
+                    <div class="vehicle-id">🚗 ${v.vehicleId}</div>
+                    <div class="vehicle-stats">
+                        <div class="stat">
+                            <span class="stat-icon">⚡</span>
+                            <span>${v.speedKph.toFixed(1)} km/h</span>
+                        </div>
+                        <div class="stat ${v.batteryPct < 20 ? 'battery-low' : ''}">
+                            <span class="stat-icon">🔋</span>
+                            <span>${v.batteryPct}%</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-icon">📍</span>
+                            <span>${v.lat.toFixed(4)}, ${v.lon.toFixed(4)}</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-icon">🕐</span>
+                            <span>${formatTime(v.lastSeen)}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            container.innerHTML = `<ul class="vehicle-list">${listHtml}</ul>`;
+        }
+
+        // Update markers on map
+        function updateMarkers(vehicles) {
+            // Remove old markers
+            Object.values(markers).forEach(marker => map.removeLayer(marker));
+            markers = {};
+
+            if (vehicles.length === 0) return;
+
+            // Add new markers
+            const bounds = [];
+            vehicles.forEach(v => {
+                const marker = L.marker([v.lat, v.lon], {
+                    icon: getMarkerIcon(v.batteryPct)
+                }).addTo(map);
+
+                marker.bindPopup(`
+                    <strong>${v.vehicleId}</strong><br>
+                    Speed: ${v.speedKph.toFixed(1)} km/h<br>
+                    Battery: ${v.batteryPct}%<br>
+                    Last seen: ${formatTime(v.lastSeen)}
+                `);
+
+                markers[v.vehicleId] = marker;
+                bounds.push([v.lat, v.lon]);
+            });
+
+            // Fit map to show all vehicles
+            if (bounds.length > 0) {
+                map.fitBounds(bounds, { padding: [50, 50] });
+            }
+        }
+
+        // Select vehicle
+        function selectVehicle(vehicleId) {
+            selectedVehicleId = vehicleId;
+            const marker = markers[vehicleId];
+            if (marker) {
+                map.setView(marker.getLatLng(), 15);
+                marker.openPopup();
+            }
+            loadVehicles(); // Refresh to update selection styling
+        }
+
+        // Load vehicles from API
+        async function loadVehicles() {
+            try {
+                const response = await fetch(`${API_BASE}/api/vehicles`);
+                if (!response.ok) throw new Error('Failed to load vehicles');
+                
+                const data = await response.json();
+                renderVehicleList(data.vehicles);
+                updateMarkers(data.vehicles);
+            } catch (error) {
+                console.error('Error loading vehicles:', error);
+                document.getElementById('vehicle-list-container').innerHTML = `
+                    <div class="error">
+                        Failed to load vehicles. Make sure the API is running on ${API_BASE}
+                    </div>
+                `;
+            }
+        }
+
+        // Initialize
+        initMap();
+        loadVehicles();
+        
+        // Auto-refresh every 10 seconds
+        setInterval(loadVehicles, 10000);
+    </script>
+</body>
+</html>

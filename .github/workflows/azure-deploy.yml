@@ -1,0 +1,68 @@
+name: Deploy to Azure Container Instances
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  AZURE_RESOURCE_GROUP: telemetry-rg
+  AZURE_LOCATION: eastus
+  CONTAINER_REGISTRY: telemetryacr
+  
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    - name: Login to Azure
+      uses: azure/login@v1
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
+    
+    - name: Create Resource Group
+      run: |
+        az group create --name ${{ env.AZURE_RESOURCE_GROUP }} --location ${{ env.AZURE_LOCATION }}
+    
+    - name: Create Container Registry
+      run: |
+        az acr create \
+          --resource-group ${{ env.AZURE_RESOURCE_GROUP }} \
+          --name ${{ env.CONTAINER_REGISTRY }} \
+          --sku Basic \
+          --admin-enabled true
+    
+    - name: Login to ACR
+      run: |
+        az acr login --name ${{ env.CONTAINER_REGISTRY }}
+    
+    - name: Build and push ingest-service
+      run: |
+        docker build -t ${{ env.CONTAINER_REGISTRY }}.azurecr.io/ingest-service:${{ github.sha }} ./ingest-service
+        docker push ${{ env.CONTAINER_REGISTRY }}.azurecr.io/ingest-service:${{ github.sha }}
+    
+    - name: Build and push api
+      run: |
+        docker build -t ${{ env.CONTAINER_REGISTRY }}.azurecr.io/api:${{ github.sha }} ./api
+        docker push ${{ env.CONTAINER_REGISTRY }}.azurecr.io/api:${{ github.sha }}
+    
+    - name: Deploy Container Instances
+      run: |
+        az container create \
+          --resource-group ${{ env.AZURE_RESOURCE_GROUP }} \
+          --name telemetry-services \
+          --image ${{ env.CONTAINER_REGISTRY }}.azurecr.io/ingest-service:${{ github.sha }} \
+          --registry-login-server ${{ env.CONTAINER_REGISTRY }}.azurecr.io \
+          --registry-username $(az acr credential show --name ${{ env.CONTAINER_REGISTRY }} --query username -o tsv) \
+          --registry-password $(az acr credential show --name ${{ env.CONTAINER_REGISTRY }} --query passwords[0].value -o tsv) \
+          --dns-name-label telemetry-demo \
+          --ports 3000 3001 8080
+    
+    - name: Get public URL
+      run: |
+        echo "Dashboard: http://telemetry-demo.${{ env.AZURE_LOCATION }}.azurecontainer.io:8080"
+        echo "Ingest API: http://telemetry-demo.${{ env.AZURE_LOCATION }}.azurecontainer.io:3000"
+        echo "Query API: http://telemetry-demo.${{ env.AZURE_LOCATION }}.azurecontainer.io:3001"

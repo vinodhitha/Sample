@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  ingest-service:
+    build:
+      context: ../ingest-service
+      dockerfile: Dockerfile
+    container_name: telemetry-ingest
+    ports:
+      - "3000:3000"
+    volumes:
+      - telemetry-data:/app/data
+    environment:
+      - PORT=3000
+    restart: unless-stopped
+    networks:
+      - telemetry-net
+
+  api:
+    build:
+      context: ../api
+      dockerfile: Dockerfile
+    container_name: telemetry-api
+    ports:
+      - "3001:3001"
+    volumes:
+      - telemetry-data:/app/data
+    environment:
+      - PORT=3001
+    restart: unless-stopped
+    depends_on:
+      - ingest-service
+    networks:
+      - telemetry-net
+
+  dashboard:
+    image: nginx:alpine
+    container_name: telemetry-dashboard
+    ports:
+      - "8080:80"
+    volumes:
+      - ../dashboard:/usr/share/nginx/html:ro
+    restart: unless-stopped
+    networks:
+      - telemetry-net
+
+volumes:
+  telemetry-data:
+    driver: local
+
+networks:
+  telemetry-net:
+    driver: bridge
